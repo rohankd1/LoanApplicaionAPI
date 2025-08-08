@@ -1,0 +1,20 @@
+<sequence name="RiskScoreProcessor" xmlns="http://ws.apache.org/ns/synapse">
+    <log category="INFO">
+        <message>Risk Scoring Processing</message>
+    </log>
+    <filter xpath="(xs:number($ctx:amount) div xs:number($ctx:income)) > 5">
+        <then>
+            <property name="riskLevel" value="High" scope="default"/>
+        </then>
+        <else>
+            <filter xpath="(xs:number($ctx:amount) div xs:number($ctx:income)) > 3">
+                <then>
+                    <property name="riskLevel" value="Medium" scope="default"/>
+                </then>
+                <else>
+                    <property name="riskLevel" value="Low" scope="default"/>
+                </else>
+            </filter>
+        </else>
+    </filter>
+</sequence>

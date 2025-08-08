@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<proxy name="LoanApplicationService" transports="http https" xmlns="http://ws.apache.org/ns/synapse" startOnLoad="true" trace="disable">
+    <target>
+        <inSequence>
+            <log category="INFO">
+                <message>Start Loan Application Processing</message>
+            </log>
+            <!-- Validate required fields using correct syntax -->
+            <filter xpath="not(//LoanApplication/applicantId) or not(//LoanApplication/amount) or not(//LoanApplication/income)">
+                <then>
+                    <payloadFactory media-type="xml">
+                        <format>
+                            <Error>
+                                <Message>Missing required loan application fields.</Message>
+                            </Error>
+                        </format>
+                    </payloadFactory>
+                    <respond/>
+                </then>
+                <else>
+                    <!-- Extract values to variables -->
+                    <property name="applicantId" expression="//LoanApplication/applicantId/text()" scope="default"/>
+                    <property name="amount" expression="//LoanApplication/amount/text()" scope="default"/>
+                    <property name="income" expression="//LoanApplication/income/text()" scope="default"/>
+                    <!-- Process risk scoring -->
+                    <sequence key="RiskScoreProcessor"/>
+                    <!-- Process eligibility -->
+                    <sequence key="EligibilityChecker"/>
+                    <!-- Create final response -->
+                    <payloadFactory media-type="xml">
+                        <format>
+                            <LoanDecision>
+                                <applicantId>$1</applicantId>
+                                <riskLevel>$2</riskLevel>
+                                <eligibility>$3</eligibility>
+                                <finalDecision>$4</finalDecision>
+                            </LoanDecision>
+                        </format>
+                        <args>
+                            <arg expression="$ctx:applicantId"/>
+                            <arg expression="$ctx:riskLevel"/>
+                            <arg expression="$ctx:eligibility"/>
+                            <arg expression="$ctx:finalDecision"/>
+                        </args>
+                    </payloadFactory>
+                    <respond/>
+                </else>
+            </filter>
+        </inSequence>
+        <faultSequence>
+            <log category="ERROR">
+                <message>Error in loan processing: $ctx.ERROR_MESSAGE</message>
+            </log>
+            <payloadFactory media-type="xml">
+                <format>
+                    <Error>
+                        <Message>Loan processing failed</Message>
+                        <Details>${props.synapse.ERROR_MESSAGE}</Details>
+                    </Error>
+                </format>
+            </payloadFactory>
+            <respond/>
+        </faultSequence>
+    </target>
+</proxy>

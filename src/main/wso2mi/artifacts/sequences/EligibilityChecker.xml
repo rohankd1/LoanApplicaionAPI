@@ -1,0 +1,30 @@
+<sequence name="EligibilityChecker" xmlns="http://ws.apache.org/ns/synapse">
+    <log category="INFO">
+        <message>Eligibility Checking Processing</message>
+    </log>
+    <!-- Compare numeric income -->
+    <filter xpath="xs:number($ctx:income) > 50000">
+        <then>
+            <property name="eligibility" value="Approved" scope="default"/>
+        </then>
+        <else>
+            <property name="eligibility" value="ManualReview" scope="default"/>
+        </else>
+    </filter>
+    <!-- Check riskLevel and eligibility -->
+    <filter xpath="$ctx:riskLevel = 'High'">
+        <then>
+            <property name="finalDecision" value="Rejected" scope="default"/>
+        </then>
+        <else>
+            <filter xpath="$ctx:riskLevel = 'Medium' and $ctx:eligibility = 'Approved'">
+                <then>
+                    <property name="finalDecision" value="ManualReview" scope="default"/>
+                </then>
+                <else>
+                    <property name="finalDecision" value="Approved" scope="default"/>
+                </else>
+            </filter>
+        </else>
+    </filter>
+</sequence>
